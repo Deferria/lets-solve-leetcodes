@@ -497,6 +497,83 @@ fn partition_backtracking(s: &Vec<char>, ind: usize, res: &mut Vec<String>, ans:
     }
 }
 
+/// This is the solution to the Leetcode problem 132. Palindrome Partitioning II. It finds the minimum cuts needed for a palindrome partitioning of a string.
+/// 
+/// This time we use explicit dynamic programming. The array `dp` means the minimum cuts needed for the substring `s[0..i]`. We iterate through each character in the string and check for palindromes centered at that character (both odd and even length). If we find a palindrome, we update the `dp` array accordingly.
+/// 
+/// - Time complexity: O(n^2) where n is the length of the string `s`.
+/// - Space complexity: O(n).
+pub fn min_cut(s: String) -> i32 {
+    let n = s.len() as isize;
+    let mut dp = vec![0; (n+1) as usize];
+    for (id, it) in dp.iter_mut().enumerate() {
+        *it = id as i32 - 1;
+    }
+    let sb = s.as_bytes();
+    for i in 0..(n as isize) {
+        let mut j = 0isize;
+        while i-j >= 0 && i+j < n && sb[(i-j) as usize] == sb[(i+j) as usize] {
+            dp[(i+j+1) as usize] = dp[(i+j+1) as usize].min(1+dp[(i-j) as usize]);
+            j += 1;
+        }
+        j = 0;
+        while i-j >= 1 && i+j <n && sb[(i-j-1) as usize] == sb[(i+j) as usize] {
+             dp[(i+j+1) as usize] = dp[(i+j+1) as usize].min(1+dp[(i-j-1) as usize]);
+            j += 1;
+        } 
+    }
+    dp[n as usize]
+}
+
+/// This is the solution to the Leetcode problem 134. Gas Station. 
+/// 
+/// - Time complexity: O(n) where n is the length of the `gas` and `cost` arrays.
+/// - Space complexity: O(1).
+pub fn can_complete_circuit(gas: Vec<i32>, cost: Vec<i32>) -> i32 {
+    let n = gas.len();
+    let (mut min_ind, mut min_diff, mut curr_diff) = (0, gas[0]-cost[0], gas[0]-cost[0]);
+    for i in 1..n {
+        curr_diff = curr_diff + (gas[i] - cost[i]);
+        if curr_diff < min_diff {
+            min_ind = i;
+            min_diff = curr_diff
+        }
+    }
+    if curr_diff < 0 {
+        return -1;
+    }
+    let temp = min_ind + 1;
+    return if temp == n { 0 } else { temp as i32 };
+}
+
+/// This is the solution to the Leetcode problem 136. Single Number. It finds the single number in an array where every other number appears twice.
+/// 
+/// - Time complexity: O(n) where n is the length of the `nums` array.
+/// - Space complexity: O(1).
+pub fn single_number(nums: Vec<i32>) -> i32 {
+    let mut res = 0;
+    for i in nums.into_iter() {
+        res = res ^ i;
+    }
+    res
+}
+
+/// This is the solution to the Leetcode problem 137. Single Number II. It finds the single number in an array where every other number appears three times.
+/// 
+/// - Time complexity: O(n) where n is the length of the `nums` array.
+/// - Space complexity: O(1).
+pub fn single_number_2(nums: Vec<i32>) -> i32 {
+    let mut ans = 0i32;
+    for i in 0..32 {
+        let mut bits = 0i32;
+        for n in nums.iter() {
+            bits += (n >> i) & 1;
+        }
+        ans += (bits % 3) << i;
+    }
+    ans
+}
+
 #[cfg(test)]
 mod test_module {
     use super::*;
@@ -625,5 +702,18 @@ mod test_module {
         let for_testing = String::from("aab");
         let ans = partition(for_testing);
         println!("{ans:?}");
+    }
+
+    #[test]
+    fn test_gas_station() {
+        let g = vec![1,2,3,4,5];
+        let d = vec![3,4,5,1,3];
+        assert_eq!(can_complete_circuit(g, d), -1);
+    }
+
+    #[test]
+    fn test_single_number_2() {
+        let for_testing = vec![1,41,5,1,41,5,88,1,41,5];
+        assert_eq!(88, single_number_2(for_testing));
     }
 }
