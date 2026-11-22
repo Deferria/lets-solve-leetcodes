@@ -39,6 +39,18 @@ pub fn postorder_traversal_recursive(rt: &Option<Rc<RefCell<TreeNode>>>, res: &m
     }
 }
 
+pub fn preorder_traversal(root: Option<Rc<RefCell<TreeNode>>>) -> Vec<i32> {
+    let mut ans = Vec::new();
+    preorder_traversal_recursive(&root, &mut ans);
+    ans
+}
+
+pub fn postorder_traversal(root: Option<Rc<RefCell<TreeNode>>>) -> Vec<i32> {
+    let mut ans = Vec::new();
+    postorder_traversal_recursive(&root, &mut ans);
+    ans
+}
+
 /// This is the solution to leetcode problem 95. Unique Binary Search Trees II. Given an integer n, generate all structurally unique binary search trees that store values 1 ... n.
 pub fn generate_trees(n: i32) -> Vec<Option<Rc<RefCell<TreeNode>>>> {
     assert!(n > 0);
