@@ -83,6 +83,72 @@ pub fn reverse_words(s: String) -> String {
     s_v.join(" ")
 }
 
+/// This is the solution to the problem 152. Maximum Product Subarray.
+pub fn max_product(nums: Vec<i32>) -> i32 {
+    let mut ans = i32::MIN;
+    let mut prod = 1i32;
+    for it in nums.iter() {
+        prod *= *it;
+        ans = ans.max(prod);
+        if prod == 0 {
+            prod = 1
+        }
+    }
+    prod = 1;
+    for it in nums.iter().rev() {
+        prod *= *it;
+        ans = ans.max(prod);
+        if prod == 0 {
+            prod = 1
+        }
+    }
+    ans
+}
+
+/// This is the solution to the problem 153. Find Minimum in Rotated Sorted Array.
+pub fn find_min(nums: Vec<i32>) -> i32 {
+    //let mut v_ref = nums.as_slice();
+    //let mut keep = i32::MAX;
+    let (mut l, mut r) = (0usize, nums.len()-1);
+    while l <= r {
+        if nums[l] < nums[r] {
+            return nums[l];
+        }
+        let mid = (l+r) / 2;
+        if mid == l {
+            return nums[r];
+        }
+        if nums[l] < nums[mid] {
+            l = mid;
+        } else {
+            r = mid;
+        }
+    }
+    nums[r]
+}
+
+/// This is the recursion used in the solution to the problem 154. Find Minimum in Rotated Sorted Array.
+fn find_min_recursive(nums: &[i32]) -> i32 {
+    //println!("running on {:?}", nums);
+    let n = nums.len();
+    if n == 1 {
+        return nums[0];
+    }
+    if nums[0] < nums[n-1] {
+        return nums[0]
+    } else {
+        let mid = n / 2;
+        assert_ne!(n, 0);
+        let keep = i32::MAX;
+        return keep.min(find_min_recursive(&nums[0..mid])).min(find_min_recursive(&nums[mid..n]));
+    }
+}
+
+/// This is the solution to the problem 154. Find Minimum in Rotated Sorted Array. In this version, there may be duplicated items.
+pub fn find_min_2(nums: Vec<i32>) -> i32 {
+    return find_min_recursive(nums.as_slice());
+}
+
 #[cfg(test)]
 mod test_module {
     use super::*;
@@ -115,5 +181,17 @@ mod test_module {
     fn test_reverse_words() {
         let s: String = " the sky is blue ".to_string();
         assert_eq!("blue is sky the".to_string(), reverse_words(s));
+    }
+
+    #[test]
+    fn test_find_min() {
+        let v_test = vec![7,8,9,9,9,9,9,9,9,10,0,0,1,2,2,7];
+        assert_eq!(find_min_2(v_test), 0);
+    }
+    
+    #[test]
+    fn test_find_min_2() {
+        let v_test = vec![9,9,9,0,1];
+        assert_eq!(find_min_2(v_test), 0);
     }
 }
