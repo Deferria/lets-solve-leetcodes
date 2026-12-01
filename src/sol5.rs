@@ -1,5 +1,3 @@
-use std::vec;
-
 use crate::collections::ListNode;
 
 /// This is the inner recursion function for the leetcode problem 77. Combinations to combine numbers from `start` to `n` with `k` numbers. `curr` and `res` are used to execute side-effects.
