@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::{cmp::Ordering, collections::HashMap};
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 struct Slope {
@@ -239,6 +239,9 @@ pub fn fraction_to_decimal(numerator: i32, denominator: i32) -> String {
     };
 }
 
+/// This is the inner function used in the solution [fraction_to_decimal] to the problem 166. Fraction to Recurring Decimal.
+/// 
+/// To avoid overflow, we use [i64] (long long) rather than [i32] (int) to store the numerator and denominator.
 fn fraction_inner(numerator: i64, denominator: i64) -> String {
     let (q, r) = (numerator / denominator, numerator % denominator);
     let mut integers = q.to_string();
@@ -281,7 +284,7 @@ fn fraction_inner(numerator: i64, denominator: i64) -> String {
 
 /// This is the solution to the problem 167. Two Sum II - Input Array Is Sorted.
 /// 
-/// [WARNING] This is the **brutal solution** with O(n^2) time complexity. It is not recommended to use this function.
+/// This is the **brutal solution** with O(n^2) time complexity. It is not recommended to use this function.
 pub fn two_sum_brutal(numbers: Vec<i32>, target: i32) -> Vec<i32> {
     let n = numbers.len();
     for i in 0..n {
@@ -344,6 +347,97 @@ pub fn majority_element(nums: Vec<i32>) -> i32 {
         }
     }
     candidate
+}
+
+/// This is the solution to the problem 172. Factorial Trailing Zeroes.
+pub fn trailing_zeroes(n: i32) -> i32 {
+    let mut cnt_5 = 0;
+    let mut curr_5 = 5;
+    while n >= curr_5 {
+        let q = n / curr_5;
+        cnt_5 += q;
+        curr_5 *= 5;
+    }
+    cnt_5
+}
+
+/// This is the solution to the problem 174. Dungeon Game.
+pub fn calculate_minimum_hp(dungeon: Vec<Vec<i32>>) -> i32 {
+    let (m, n) = (dungeon.len(), dungeon[0].len());
+    let mut dp = vec![vec![0; n]; m];
+    for i_rev in (0..m).rev() {
+        for j_rev in (0..n).rev() {
+            let temp = if i_rev != m-1 && j_rev != n-1 {
+                -dungeon[i_rev][j_rev] + dp[i_rev+1][j_rev].min(dp[i_rev][j_rev+1])
+            } else if i_rev == m-1 && j_rev != n-1 {
+                -dungeon[i_rev][j_rev] + dp[i_rev][j_rev+1]
+            } else if i_rev != m-1 && j_rev == n-1 {
+                -dungeon[i_rev][j_rev] + dp[i_rev+1][j_rev]
+            } else {
+                -dungeon[i_rev][j_rev]
+            };
+            dp[i_rev][j_rev] = temp.max(0);
+        }
+    }
+    //println!("dp:{:?}", dp);
+    dp[0][0] + 1
+}
+
+/// This is the inner comparison logic used in the solution to the problem 179. Largest Number. 
+/// 
+/// Note that it might not be efficient because ie explicitly concstruct the concatenated strings and leads to memory allocation.
+fn custom_cmp_1(a: &str, b: &str) -> Ordering {
+    let ab: Vec<u8> = [a.as_bytes().to_owned(), b.as_bytes().to_owned()].concat();
+    let ba: Vec<u8> = [b.as_bytes().to_owned(), a.as_bytes().to_owned()].concat();
+    for (i, j) in ab.into_iter().zip(ba.into_iter()) {
+        if i > j {
+            return Ordering::Less;
+        } else if i < j {
+            return Ordering::Greater;
+        }
+    }
+    return Ordering::Equal;
+}
+
+/// This is the solution to the problem 179. Largest Number.
+pub fn largest_number_1(nums: Vec<i32>) -> String {
+    let is_all_zero = nums.iter().map(|x| *x == 0).fold(true, |acc, val| acc && val);
+    if is_all_zero {
+        return "0".to_string();
+    }
+    let mut nums_str: Vec<String> = nums.into_iter().map(|v| v.to_string()).collect();
+    nums_str.sort_by(|a, b| custom_cmp_1(a, b));
+    let ans: String = nums_str.into_iter().collect();
+    ans
+}
+
+/// This is the inner comparison logic used in the solution to the problem 179. Largest Number.
+fn custom_cmp(a: &[u8], b: &[u8]) -> Ordering {
+    let (n_a, n_b) = (a.len(), b.len());
+    let mut i = 0;
+    while i < n_a + n_b {
+        let (ai, bi) = (a[i % n_a], b[i % n_b]);
+        if ai > bi {
+            return Ordering::Less;
+        } else if ai < bi {
+            return Ordering::Greater;
+        }
+        i += 1;
+    }
+    return Ordering::Equal;
+}
+
+/// This is the solution to the problem 179. Largest Number.
+pub fn largest_number(nums: Vec<i32>) -> String {
+    let mut nums_str: Vec<String> = nums.into_iter().map(|v| v.to_string()).collect();
+    nums_str.sort_by(|a, b| custom_cmp(a.as_bytes(), b.as_bytes()));
+    let ans: String = nums_str.into_iter().collect();
+    for c in ans.chars() {
+        if c != '0' {
+            return ans;
+        }
+    }
+    return "0".into();
 }
 
 #[cfg(test)]
@@ -419,6 +513,34 @@ mod test_module {
     #[test]
     fn test_excel_columns_conversion_2() {
         assert_eq!(String::from("A"), convert_to_title(1))
+    }
+
+    #[test]
+    fn test_trailing_zeros() {
+        assert_eq!(9, trailing_zeroes(40))
+    }
+
+    #[test]
+    fn test_dungeon_game() {
+        let dungeon = vec![vec![-2,-3,3],vec![-5,-10,1],vec![10,30,-5]];
+        assert_eq!(calculate_minimum_hp(dungeon), 7)
+    }
+
+    #[test]
+    fn test_custom_cmp() {
+        assert_eq!(custom_cmp("454".as_bytes(), "7".as_bytes()), Ordering::Greater)
+    }
+
+    #[test]
+    fn test_is_all_zero() {
+        let v = vec![0,0,0,2,0];
+        let b = v.into_iter().map(|x| x == 0).fold(true, |acc, val| acc && val);
+        assert_ne!(b, true);
+    }
+
+    #[test]
+    fn test_custom_largest_number() {
+        assert_eq!(largest_number(vec![454, 7]), "7454".to_string())
     }
 }
 
