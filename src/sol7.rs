@@ -614,6 +614,24 @@ fn sum_number_recording(root: &Option<Rc<RefCell<TreeNode>>>, prev: i32, record:
     }
 }
 
+/// This is the solution to the Leetcode problem 199. Binary Tree Right Side View. Given the root of a binary tree, imagine yourself standing on the right side of it, return the values of the nodes you can see ordered from top to bottom.
+pub fn right_side_view(root: Option<Rc<RefCell<TreeNode>>>) -> Vec<i32> {
+    let mut collection = Vec::new();
+    right_side_view_recursive(&root, &mut collection, 1);
+    collection
+}
+
+fn right_side_view_recursive(root: &Option<Rc<RefCell<TreeNode>>>, acc: &mut Vec<i32>, level: usize) {
+    if let Some(node) = root {
+        let node_ref = node.borrow();
+        if acc.len() < level {
+            acc.push(node_ref.val);
+        }
+        right_side_view_recursive(&node_ref.right, acc, level+1);
+        right_side_view_recursive(&node_ref.left, acc, level+1);
+    }
+}
+
 #[cfg(test)]
 mod test_module {
     use super::*;
@@ -857,5 +875,12 @@ mod test_module {
         let root = TreeNode::root_from_vec(&arr);
         let v = sum_numbers(root);
         assert_eq!(v, 25);
+    }
+
+    #[test]
+    fn test_right_side_view() {
+        let tree = [Some(1), Some(7), Some(9), None, Some(4), None, Some(12), None, Some(8)];
+        let v = right_side_view(TreeNode::root_from_vec(&tree));
+        println!("{v:?}");
     }
 }

@@ -1,4 +1,5 @@
 use std::{cmp::Ordering, collections::HashMap};
+use std::collections::VecDeque;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 struct Slope {
@@ -440,6 +441,170 @@ pub fn largest_number(nums: Vec<i32>) -> String {
     return "0".into();
 }
 
+/// This is the solution to the problem 187. Repeated DNA Sequences.
+/// 
+/// In this solution, we use [u64] to encode the DNA sequence. The hashmap is used to record the second occurrence of a certain 10-letter DNA piece. If this is the first time we encounter this piece, we insert a None value into the hashmap. If we encounter it again, we record the index of the first letter in the hashmap. In the end, we collect all the pieces that have been recorded in the hashmap.
+pub fn find_repeated_dna_sequences(s: String) -> Vec<String> {
+    let n = s.len();
+    if n < 10 {
+        return Vec::new();
+    }
+    let mut record = HashMap::new();
+    let mut init = 0;
+    for i in 0..10 {
+        let p: u64 = match s.as_bytes()[i] as char {
+            'A' => 1,
+            'C' => 2,
+            'G' => 3,
+            'T' => 4,
+            _ => 0
+        };
+        init += p * 10u64.pow(9 - i as u32);
+    }
+    //println!("Init as {}", init);
+    record.insert(init, None);
+    for j in 10..n {
+        let p: u64 = match s.as_bytes()[j] as char {
+            'A' => 1,
+            'C' => 2,
+            'G' => 3,
+            'T' => 4,
+            _ => 0
+        };
+        let curr = (init % 1e9 as u64) * 10 + p;
+        //println!("This is {} for testing", curr);
+        if let Some(val) = record.get_mut(&curr) {
+            if val.is_none() {
+                let _ = val.insert(j-9);
+            }
+        } else {
+            record.insert(curr, None);
+        }
+        init = curr;
+    }
+    //println!("{:?}", record);
+    let mut ans = Vec::new();
+    for (_k, v) in record.into_iter() {
+        if let Some(val) = v {
+            ans.push(s.as_bytes()[val..val+10].iter().map(|ch| *ch as char).collect::<String>());
+        }
+    }
+    ans
+}
+
+/// This is the solution to the problem 187. Repeated DNA Sequences. In this version, we use [String] as the key of the hashmap directly, thus leading to more complexity in time and space. The previous version is more efficient.
+pub fn find_repeated_dna_sequences_2(s: String) -> Vec<String> {
+    let n = s.len();
+    if n < 10 {
+        return Vec::new();
+    }
+    let mut record = HashMap::new();
+    let mut init: VecDeque<char> = s.as_bytes()[0..10].iter().map(|x| *x as char).collect();
+    record.insert(init.iter().collect::<String>(), None);
+    for j in 10..n {
+        init.pop_front();
+        init.push_back(s.as_bytes()[j] as char);
+        let curr = init.iter().collect::<String>();
+        if let Some(val) = record.get_mut(&curr) {
+            if val.is_none() {
+                let _ = val.insert(j-9);
+            }
+        } else {
+            record.insert(curr, None);
+        }
+    }
+    let mut ans = Vec::new();
+    for (k, v) in record.into_iter() {
+        if let Some(_val) = v {
+            ans.push(k);
+        }
+    }
+    ans
+}
+
+/// This is the solution to the problem 188. Best Time to Buy and Sell Stock IV.
+pub fn max_profit(k: i32, prices: Vec<i32>) -> i32 {
+    let n = prices.len();
+    let mut dp = vec![vec![0; n]; k as usize+1];
+    for j in 1..=(k as usize) {
+        let mut min_price = prices[0];
+        for i in 1..n {
+            min_price = min_price.min(prices[i] - dp[j - 1][i - 1]);
+            dp[j][i] = dp[j][i - 1].max(prices[i] - min_price);
+        }
+    }
+    //println!("{dp:?}");
+    dp[k as usize][n - 1]
+}
+
+/// This is the solution to the problem 189. Rotate Array.
+/// 
+/// In this solution, we use a clone of the original array to store the rotated values. The time complexity is O(n) and the space complexity is O(n).
+pub fn rotate(nums: &mut Vec<i32>, k: i32) {
+    let n = nums.len();
+    let rot = k as usize % n;
+    if rot == 0 {
+        return;
+    }
+    let nums_clone = nums.clone();
+    for (id, i) in nums.iter_mut().enumerate() {
+        let ind = (n + id - rot) % n;
+        *i = nums_clone[ind]
+    }
+}
+
+/// This is the solution to the problem 189. Rotate Array.
+/// 
+/// This version only does the rotation in-place, with O(1) space complexity.
+pub fn rotate_1(nums: &mut Vec<i32>, k: i32) {
+    let n = nums.len();
+    let rot = k as usize % n;
+    if rot == 0 {
+        return;
+    }
+    nums[n-rot..n].reverse();
+    nums[0..n-rot].reverse();
+    nums.reverse();
+}
+
+/// This is the solution to the problem 190. Reverse Bits.
+pub fn reverse_bits(mut n: i32) -> i32 {
+    let mut res = 0i32;
+    for _ in 0..32 {
+        res = (res << 1) | (n & 1);
+        n >>= 1
+    }
+    res
+}
+
+pub fn reverse_bits_1(n: i32) -> i32 {
+    n.reverse_bits()
+}
+
+/// This is the solution to the problem 191. Number of 1 Bits.
+pub fn hamming_weight(mut n: i32) -> i32 {
+    let mut res = 0;
+    for _ in 0..32 {
+        res += n & 1;
+        n >>= 1
+    }
+    res
+}
+
+pub fn hamming_weight_1(n: i32) -> i32 {
+    n.count_ones() as i32
+}
+
+/// This is the solution to the problem 198. House Robber.
+pub fn rob(nums: Vec<i32>) -> i32 {
+    let n = nums.len();
+    let mut prev = (nums[0],0);
+    for i in 1..n {
+        prev = (prev.1 + nums[i], prev.0.max(prev.1));
+    }
+    prev.0.max(prev.1)
+}
+
 #[cfg(test)]
 mod test_module {
     use super::*;
@@ -542,6 +707,19 @@ mod test_module {
     fn test_custom_largest_number() {
         assert_eq!(largest_number(vec![454, 7]), "7454".to_string())
     }
+
+    #[test]
+    fn test_repeated_dna_sequence() {
+        let expected = vec!["AAAAACCCCC".to_string(),"CCCCCAAAAA".to_string()];
+        assert_eq!(find_repeated_dna_sequences_2("AAAAACCCCCAAAAACCCCCCAAAAAGGGTTT".into()), expected)
+    }
+
+    #[test]
+    fn test_rotate_array() {
+        let mut for_testing = vec![1,2,3,4,5,6,7,8,9,10,11,12,13];
+        rotate_1(&mut for_testing, 5);
+        println!("{for_testing:?}");
+    }
 }
 
 #[cfg(test)]
@@ -571,5 +749,28 @@ mod test_fraction_to_decimal_dedicated {
     #[test]
     fn test_fraction_to_decimal_5() {
         assert_eq!(fraction_to_decimal(2, 1), String::from("2"));
+    }
+}
+
+#[cfg(test)]
+mod test_house_robber_dedicated {
+    use super::rob;
+
+    #[test]
+    fn test_1() {
+        let nums: Vec<i32> = vec![1, 2, 3, 1];
+        assert_eq!(rob(nums), 4);
+    }
+
+    #[test]
+    fn test_2() {
+        let for_testing = vec![2,1,1,9,1];
+        assert_eq!(rob(for_testing), 11);
+    }
+
+    #[test]
+    fn test_3() {
+        let nums: Vec<i32> = vec![2, 7, 9, 3, 1];
+        assert_eq!(rob(nums), 12);
     }
 }
