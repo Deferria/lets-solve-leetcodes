@@ -9,5 +9,7 @@ pub mod sol8;
 pub mod sol9;
 pub mod sol10;
 
+pub mod daily;
+
 pub mod collections;
 pub mod forfun;

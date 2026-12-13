@@ -1,5 +1,5 @@
 use std::{cmp::Ordering, collections::HashMap};
-use std::collections::VecDeque;
+use std::collections::{VecDeque, HashSet};
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 struct Slope {
@@ -605,6 +605,209 @@ pub fn rob(nums: Vec<i32>) -> i32 {
     prev.0.max(prev.1)
 }
 
+/// This is the solution to LeetCode problem 200. Number of Islands. The algorithm is based on the depth-first search (DFS) method. The time complexity is O(m*n), where m and n are the number of rows and columns in the grid, respectively. 
+pub fn num_islands(mut grid: Vec<Vec<char>>) -> i32 {
+    let (m, n) = (grid.len(), grid[0].len());
+    let (mut p, mut q) = (0, 0);
+    let mut cnt = 0;
+    while q < n {
+        if grid[p][q] == '1' {
+            cnt += 1;
+        }
+        inner_looking_for_islands(&mut grid, p, q);
+        p += 1;
+        if p == m {
+            p = 0;
+            q += 1
+        }
+    } 
+    cnt
+}
+
+/// This is the inner function for the solution to LeetCode problem 200. Number of Islands.
+fn inner_looking_for_islands(bd: &mut Vec<Vec<char>>, i: usize, j: usize) {
+    if bd[i][j] != '1' {
+        return;
+    }
+    if bd[i][j] == '1' {
+        bd[i][j] = '2';
+    }
+    // constraint checking
+    let (m, n) = (bd.len(), bd[0].len());
+    if i > 0 { inner_looking_for_islands(bd, i-1, j); }
+    if i < m-1 { inner_looking_for_islands(bd, i+1, j); }
+    if j > 0 { inner_looking_for_islands(bd, i, j-1); }
+    if j < n-1 { inner_looking_for_islands(bd, i, j+1); }
+}
+
+/// This is the solution to LeetCode problem 201. Bitwise AND of Numbers Range. 
+pub fn range_bitwise_and(mut left: i32, mut right: i32) -> i32 {
+    let mut cnt = 0;
+    while left != right {
+        left >>= 1;
+        right >>= 1;
+        cnt += 1;
+    }
+    return left << cnt;
+}
+
+/// This is the solution to LeetCode problem 202. Happy Number. 
+/// 
+/// A happy number is a number defined by the following process: Starting with any positive integer, replace the number by the sum of the squares of its digits, and repeat the process until the number equals 1 (where it will stay), or it loops endlessly in a cycle that does not include 1. Those numbers for which this process ends in 1 are happy numbers.
+/// 
+/// Note that when n == 4, it will enter a cycle that does not include 1. Therefore, we exclude this case directly in the end process, treating this as the base case for the recursion.
+pub fn is_happy(mut n: i32) -> bool {
+    //println!("This is {n}");
+    if n <= 4 {
+        return n == 1;
+    }
+    let mut sqsum = 0;
+    loop {
+        let (q, r) = (n / 10, n % 10);
+        sqsum += r * r;
+        n = q;
+        if q < 10 { 
+            sqsum += q * q;
+            break; 
+        }
+    }
+    return is_happy(sqsum);
+}
+
+/// This is the solution to LeetCode problem 204. Count Primes.
+/// 
+/// Given an integer n, return the number of prime numbers that are strictly less than n.
+pub fn count_primes(n: i32) -> i32 {
+    if n < 2 {
+        return 0;
+    }
+    let mut dp = vec![true; n as usize];
+    dp[0] = false;
+    dp[1] = false;
+    let end_num = (n as f64).sqrt().ceil() as usize;
+    let mut outer_ind = 2;
+    while outer_ind <= end_num && outer_ind < (n as usize) {
+        if dp[outer_ind] == false {
+            outer_ind += 1;
+            continue;
+        }
+        let mut inner_ind = outer_ind * outer_ind;
+        while inner_ind < (n as usize) {
+            dp[inner_ind] = false;
+            inner_ind += outer_ind;
+        }
+        outer_ind += 1;
+    }
+    //let temp = Vec::from_iter(dp.iter().enumerate());
+    //println!("{temp:?}");
+    dp.into_iter().filter(|&val| val).count() as i32
+}
+
+/// This is the (main logic) function of LeetCode problem 205. Isomorphic Strings. It only considers the mapping from s to t and does not consider the mapping from t to s.
+fn is_isomorphic_oneside(s: &str, t: &str) -> bool {
+    let mut mapping = HashMap::with_capacity(s.len());
+    for (sc, &tc) in s.as_bytes().into_iter().zip(t.as_bytes().into_iter()) {
+        if let Some(&vc) = mapping.get(sc) {
+            if vc != tc {
+                return false;
+            }
+        } else {
+            mapping.insert(*sc, tc);
+        }
+    }
+    true
+}
+
+/// This is the solution to LeetCode problem 205. Isomorphic Strings.
+pub fn is_isomorphic_1(s: String, t: String) -> bool {
+    is_isomorphic_oneside(&s, &t) && is_isomorphic_oneside(&t, &s)
+}
+
+/// This is the solution to LeetCode problem 205. Isomorphic Strings. It verifies the mapping between s and t in a single pass.
+pub fn is_isomorphic(s: String, t: String) -> bool {
+    let mut mapping = HashMap::with_capacity(s.len());
+    for (sc, &tc) in s.as_bytes().into_iter().zip(t.as_bytes().into_iter()) {
+        if let Some(&vc) = mapping.get(sc) {
+            if vc != tc {
+                return false;
+            }
+        } else {
+            for uc in mapping.values().into_iter() {
+                if tc == *uc {
+                    return false;
+                } 
+            }
+            mapping.insert(*sc, tc);
+        }
+    }
+    true
+}
+
+/// This is the solution to LeetCode problem 207. Course Schedule. The algorithm is based on the depth-first search (DFS) method. 
+/// 
+/// Time complexity: O(V+E), where V is the number of vertices (courses) and E is the number of edges (prerequisites).
+/// Space complexity: O(V+E).
+pub fn can_finish(num_courses: i32, prerequisites: Vec<Vec<i32>>) -> bool {
+    let mut p = Vec::with_capacity(num_courses as usize);
+    let mut visited = HashSet::with_capacity(num_courses as usize);
+    let mut adj = vec![Vec::new(); num_courses as usize];
+    for op in prerequisites.into_iter() {
+        let (cur, pre) = (op[0], op[1]);
+        adj[pre as usize].push(cur);
+    }
+    //println!("{adj:?}");
+    for i in 0..num_courses {
+        if !visited.contains(&i) {
+            if find_circle_by_dfs(&adj, &mut visited, &mut p, i) { return false; }
+        }
+    }
+    true
+}
+
+fn find_circle_by_dfs(adj: &Vec<Vec<i32>>, visited: &mut HashSet<i32>, path: &mut Vec<i32>, node: i32) -> bool {
+    let n = node as usize;
+    //println!("Calling {} ids", n);
+    path.push(node);
+    visited.insert(node);
+    for &succ in adj[n].iter() {
+        //println!("Childitem: {}", succ);
+        if !visited.contains(&succ) {
+            if find_circle_by_dfs(adj, visited, path, succ) { return true; }
+        } else {
+            for it in path.iter() {
+                if *it == succ { return true; }
+            }
+        }
+    }
+    path.pop();
+    false
+}
+
+pub fn min_sub_array_len(target: i32, nums: Vec<i32>) -> i32 {
+    let n = nums.len();
+    let (mut fast, mut slow) = (0, 0);
+    let mut min_len = usize::MAX;
+    let mut sum = 0;
+    while fast < n {
+        //println!("now the sum is {}", sum);
+        sum += nums[fast];
+        //print!("Adding {}, ", nums[fast]);
+        fast += 1;
+        //println!("with fast ={}", fast);
+        while sum > target {
+            //println!("Detecting overflow, popping {}", nums[slow]);
+            sum -= nums[slow];
+            min_len = min_len.min(fast - slow);
+            slow += 1;
+            //println!("Now sum={sum}, slow={slow}");
+        }
+        if sum == target {
+            min_len = min_len.min(fast - slow);
+        }
+    }
+    return if min_len == usize::MAX { 0 } else { min_len as i32 };
+}
+
 #[cfg(test)]
 mod test_module {
     use super::*;
@@ -719,6 +922,55 @@ mod test_module {
         let mut for_testing = vec![1,2,3,4,5,6,7,8,9,10,11,12,13];
         rotate_1(&mut for_testing, 5);
         println!("{for_testing:?}");
+    }
+
+    #[test]
+    fn test_num_islands() {
+        let grid: Vec<Vec<char>> = vec![vec!['1', '1', '1', '1', '0'], vec!['1', '1', '0', '1', '0'], vec!['1', '1', '0', '0', '0'], vec!['0', '0', '0', '0', '0']];
+        assert_eq!(num_islands(grid), 1)
+    }
+
+    #[test]
+    fn test_is_happy() {
+        assert_eq!(true, is_happy(7));
+    }
+
+    #[test]
+    fn test_count_prime() {
+        assert_eq!(4, count_primes(10));
+    }
+
+    #[test]
+    fn is_string_isomorphic() {
+        assert_eq!(false, is_isomorphic("babc".into(), "baba".into()));
+    }
+
+    #[test]
+    fn test_course_schedule() {
+        let num_courses: i32 = 2;
+        let prerequisites: Vec<Vec<i32>> = vec![vec![1, 0]];
+        assert!(can_finish(num_courses, prerequisites))
+    }
+
+    #[test]
+    fn test_course_schedule_2() {
+        let num_courses: i32 = 2;
+        let prerequisites: Vec<Vec<i32>> = vec![vec![1,0],vec![0,1]];
+        assert_ne!(can_finish(num_courses, prerequisites), true)
+    }
+
+    #[test]
+    fn test_min_subarray_len() {
+        let target: i32 = 7;
+        let nums: Vec<i32> = vec![2, 3, 1, 2, 4, 3];
+        assert_eq!(min_sub_array_len(target, nums), 2);
+    }
+
+    #[test]
+    fn test_min_subarray_len_2() {
+        let target: i32 = 11;
+        let nums: Vec<i32> = vec![1,2,3,4,5];
+        assert_eq!(min_sub_array_len(target, nums), 3);
     }
 }
 
