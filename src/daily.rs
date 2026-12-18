@@ -1,19 +1,26 @@
+#![allow(dead_code)]
 use std::collections::{HashMap, HashSet};
 
 /// This is the solution to the LeetCode problem 2301. Match Substring After Replacement (the daily problem of 2026-12-09).
 pub fn match_replacement(s: String, sub: String, mappings: Vec<Vec<char>>) -> bool {
     let (n, n_sub) = (s.len(), sub.len());
-    if n < n_sub { return false };
+    if n < n_sub {
+        return false;
+    };
     let mut mapping = HashMap::with_capacity(mappings.len().max(128));
     for mp in mappings.into_iter() {
         let image = mapping.entry(mp[0] as u8).or_insert(HashSet::new());
         image.insert(mp[1] as u8);
     }
-    for i in 0..(n-n_sub+1) {
+    for i in 0..(n - n_sub + 1) {
         let mut ok = true;
         for (j, ch) in sub.char_indices() {
             let temp = s.as_bytes()[i + j];
-            let can_sub = if let Some(h) = mapping.get(&(ch as u8)) { h.contains(&temp)} else {false};
+            let can_sub = if let Some(h) = mapping.get(&(ch as u8)) {
+                h.contains(&temp)
+            } else {
+                false
+            };
             if ch as u8 != temp && !can_sub {
                 ok = false;
                 break;
@@ -47,19 +54,19 @@ pub fn can_make_subsequence(s: String, t: String) -> bool {
 pub fn max_product_1(mut nums: Vec<i32>) -> i64 {
     let n = nums.len();
     nums.sort_unstable_by(|&a, &b| a.abs().cmp(&b.abs()));
-    match (nums[n-3], nums[n-2], nums[n-1]) {
+    match (nums[n - 3], nums[n - 2], nums[n - 1]) {
         (0, 0, _) => 0,
-        (_, b, c) => 100000 * b.abs() as i64 * c.abs() as i64
+        (_, b, c) => 100000 * b.abs() as i64 * c.abs() as i64,
     }
 }
 
 /// This is another implementation of the solution to the LeetCode problem 3732. Maximum Product of Two Elements in an Array (the daily problem of 2026-12-12).
-/// 
+///
 /// In this pass, there is no need to sort the array, and we can find the three largest absolute values in a single pass and then compute.
 pub fn max_product(nums: Vec<i32>) -> i64 {
     let (mut n1, mut n2, mut n3) = (0i32, 0i32, 0i32);
     for i in nums.into_iter() {
-        if i.abs() > n1.abs() { 
+        if i.abs() > n1.abs() {
             (n1, n2, n3) = (i, n1, n2);
         } else if i.abs() > n2.abs() {
             (n2, n3) = (i, n2)
@@ -69,7 +76,7 @@ pub fn max_product(nums: Vec<i32>) -> i64 {
     }
     match (n3, n2, n1) {
         (0, 0, _) => 0,
-        (_, b, c) => 100000 * b.abs() as i64 * c.abs() as i64
+        (_, b, c) => 100000 * b.abs() as i64 * c.abs() as i64,
     }
 }
 
@@ -79,10 +86,21 @@ pub fn replace_digits(s: String) -> String {
     let n = ans.len();
     for i in 0..n {
         if n % 2 == 1 {
-            ans[i] = (ans[i-1] as u8 +(ans[i] as u8 - '0' as u8)) as char;
+            ans[i] = (ans[i - 1] as u8 + (ans[i] as u8 - '0' as u8)) as char;
         }
     }
     ans.into_iter().collect()
+}
+
+/// This is another (more functional-programming styled) implementation of the solution to the LeetCode problem 1844. Replace Digits in a String (the daily problem of 2026-12-13).
+pub fn replace_digits_2(s: String) -> String {
+    let mut sc = s.chars().collect::<Vec<_>>();
+    let (chunks, _): (&mut [[char; 2]], &mut _) = sc.as_chunks_mut();
+    for chk in chunks {
+        let (base, offset) = (chk[0], chk[1]);
+        chk[1] = ((base as u8) + (offset as u8 - b'0')) as char;
+    }
+    sc.into_iter().collect()
 }
 
 /// This is the solution to the LeetCode daily problem of 2026-12-10, 2295. Replace Elements in an Array.
@@ -104,6 +122,235 @@ pub fn array_change(mut nums: Vec<i32>, operations: Vec<Vec<i32>>) -> Vec<i32> {
     nums
 }
 
+/// This is the one-side function to find the number of pyramids in a grid, which is used in the solution to the LeetCode problem 2088. Count Fertile Pyramids in a Land.
+fn count_pyramids_oneside(grid: &Vec<Vec<i32>>) -> i32 {
+    let (m, n) = (grid.len(), grid[0].len());
+    let mut dp = vec![vec![0; n]; m];
+    for i in 1..m {
+        for j in 0..n {
+            if j != n - 1 && j != 0 {
+                if let (1, 1, 1, 1) = (
+                    grid[i - 1][j - 1],
+                    grid[i - 1][j],
+                    grid[i - 1][j + 1],
+                    grid[i][j],
+                ) {
+                    dp[i][j] = dp[i - 1][j - 1].min(dp[i - 1][j].min(dp[i - 1][j + 1])) + 1;
+                }
+            }
+        }
+    }
+    dp.into_iter()
+        .map(|v| v.into_iter().sum::<i32>())
+        .sum::<i32>()
+}
+
+/// This is the solution to the LeetCode problem 2088. Count Fertile Pyramids in a Land (the daily problem of 2026-12-14).
+pub fn count_pyramids(mut grid: Vec<Vec<i32>>) -> i32 {
+    let mut ans = 0;
+    ans += count_pyramids_oneside(&grid);
+    grid.reverse();
+    ans += count_pyramids_oneside(&grid);
+    ans
+}
+
+/// This is the solution to the LeetCode problem 1992. Find All Groups of Farmland (the daily problem of 2026-12-15).
+pub fn find_farmland(land: Vec<Vec<i32>>) -> Vec<Vec<i32>> {
+    let mut ans = Vec::new();
+    let (m, n) = (land.len(), land[0].len());
+    for i in 0..m {
+        for j in 0..n {
+            let ind_flag = if let Some(i1) = i.checked_sub(1) {
+                land[i1][j] == 0
+            } else {
+                true
+            } && if let Some(j1) = j.checked_sub(1) {
+                land[i][j1] == 0
+            } else {
+                true
+            };
+            if land[i][j] == 1 && ind_flag {
+                let mut path = vec![i as i32, j as i32];
+                let (mut d, mut r) = (i, j);
+                while r + 1 < n && land[i][r + 1] == 1 {
+                    r += 1;
+                }
+                while d + 1 < m && land[d + 1][r] == 1 {
+                    d += 1;
+                }
+                path.push(d as i32);
+                path.push(r as i32);
+                ans.push(path);
+            }
+        }
+    }
+    ans
+}
+
+fn get_longest_oneside(nums: &Vec<i32>) -> Vec<i32> {
+    let n = nums.len();
+    let mut dp = vec![1; n];
+    for i in 1..n {
+        if nums[i] > nums[i-1] {
+            dp[i] = dp[i-1] + 1
+        }
+    }
+    dp
+}
+
+fn get_longest_reversed(nums: &Vec<i32>) -> Vec<i32> {
+    let n = nums.len();
+    let mut dp = vec![1; n];
+    for i in (0..(n-1)).rev() {
+        if nums[i] < nums[i+1] {
+            dp[i] = dp[i+1] + 1
+        }
+    }
+    dp
+}
+
+/// This is the solution to the LeetCode problem 3738. Longest Nondecreasing Subarray after Replacing at Most One Element (the daily problem of 2026-12-16).
+pub fn longest_subarray(nums: Vec<i32>) -> i32 {
+    let n = nums.len();
+    if n == 1 { return 1; }
+    let mut dp = vec![(1,1); n];
+    let mut ans = 1;
+    for i in 1..n {
+        if nums[i] >= nums[i-1] {
+            dp[i] = (dp[i-1].0 + 1, dp[i-1].1 + 1)
+        }
+        if i >= 2 && nums[i] >= nums[i-2] {
+            dp[i].1 = dp[i].1.max(dp[i-2].0 + 2)
+        } else {
+            dp[i].1 = dp[i].1.max(2)
+        }
+        ans = ans.max(dp[i].0).max(dp[i].1).max(dp[i-1].0 + 1);
+        //println!("({}, {}, {})", dp[i].0, dp[i].1, ans)
+    }
+    ans
+}
+
+/// This is the solution to the LeetCode problem 3872. Longest Arithmetic Subsequence After Changing at Most One Element (the daily problem of 2026-12-17).
+pub fn longest_arithmetic(nums: Vec<i32>) -> i32 {
+    let n = nums.len();
+    assert!(n > 3);
+    let (mut exact_prev, mut exact, mut kept) = (1, 2, 0);
+    let mut altered = 0;
+    let (mut ans, mut diff) = (0, None);
+    for i in 2..n {
+        print!("这是第{i}个数{}, ", nums[i]);
+        let (d1, d2) = (nums[i] - nums[i-1], nums[i-1] - nums[i-2]);
+        let c_e = if d1 == d2 { exact + 1 } else { 2 };
+        print!("Case A, 结果最好是{c_e}, ");
+        let bridge = nums[i] - nums[i-2];
+        let (c_a, c_d) = if bridge % 2 == 0 {
+            print!("Case B, 能除尽2, ");
+            let d = bridge / 2;
+            if i >= 3 && d == nums[i-2] - nums[i-3] {
+                print!("更新为{}, ", exact_prev + 2);
+                (exact_prev + 2, Some(d))
+            } else {
+                print!("用 3. ", );
+                (3, Some(d))
+            }
+        } else {
+            print!("除不尽2, ");
+            (0, None)
+        };
+        let mut c_k = 3;
+        if kept > 0 && d1 == d2 {
+            print!("Case C1, 改更前面的一个, 结果最好是{c_k}, ");
+            c_k = c_k.max(kept + 1)
+        }
+        if diff == Some(d1) {
+            c_k = c_k.max(altered + 1);
+            print!("Case C2, 改前面的一个, 结果最好是{c_k}, ");
+        }
+        ans = ans.max(c_e).max(c_a).max(c_k).max(exact+1);
+        println!("最终结局是{ans}");
+        (exact_prev, exact, altered, kept, diff) = (exact, c_e, c_a, c_k, c_d);
+        println!("({}, {}, {}, {}, {})", exact_prev, exact, altered, diff.unwrap_or(i32::MIN), ans);
+    }
+    ans 
+}
+
+/// This is the standard solution (derived by the hints) to the LeetCode problem 3872. Longest Arithmetic Subsequence After Changing at Most One Element (the daily problem of 2026-12-17).
+pub fn longest_arithmetic_1(nums: Vec<i32>) -> i32 {
+        let n = nums.len();
+        if n <= 3 {
+            return n as i32;
+        }
+
+        let mut left = vec![1; n];
+        left[1] = 2;
+        for i in 2..n {
+            if nums[i] as i64 - nums[i - 1] as i64 == nums[i - 1] as i64 - nums[i - 2] as i64 {
+                left[i] = left[i - 1] + 1;
+            } else {
+                left[i] = 2;
+            }
+        }
+
+        let mut right = vec![1; n];
+        right[n - 2] = 2;
+        for i in (0..n - 2).rev() {
+            if nums[i + 1] as i64 - nums[i] as i64 == nums[i + 2] as i64 - nums[i + 1] as i64 {
+                right[i] = right[i + 1] + 1;
+            } else {
+                right[i] = 2;
+            }
+        }
+
+        let mut ans = 3;
+
+        for i in 0..n {
+            if i > 0 {
+                ans = ans.max(left[i - 1] + 1);
+            }
+            if i + 1 < n {
+                ans = ans.max(right[i + 1] + 1);
+            }
+
+            if i > 0 && i + 1 < n {
+                let diff = nums[i + 1] as i64 - nums[i - 1] as i64;
+                if diff % 2 == 0 {
+                    let d = diff / 2;
+                    let l_len = if i >= 2 && nums[i - 1] as i64 - nums[i - 2] as i64 == d {
+                        left[i - 1]
+                    } else {
+                        1
+                    };
+                    let r_len = if i + 2 < n && nums[i + 2] as i64 - nums[i + 1] as i64 == d {
+                        right[i + 1]
+                    } else {
+                        1
+                    };
+                    ans = ans.max(l_len + 1 + r_len);
+                }
+            }
+        }
+
+        ans as i32
+}
+
+/// This is the solution to the LeetCode problem 3500. Minimum Cost to Devide Array into Subarrays (the daily problem of 2026-12-18).
+pub fn minimum_cost(nums: Vec<i32>, cost: Vec<i32>, k: i32) -> i64 {
+    let m = k as i64;
+    let n = nums.len();
+    let sum_v: Vec<i64> = std::iter::once(0).chain(nums.into_iter().map(|x| x as i64).scan(0, |acc, val| { *acc += val; Some(*acc) })).collect();
+    let sum_c: Vec<i64> = std::iter::once(0).chain(cost.into_iter().map(|x| x as i64).scan(0, |acc, val| { *acc += val; Some(*acc) })).collect();
+    let total = *sum_c.last().unwrap();
+    let mut dp = vec![0; n+1];
+    for i in 1..n+1 {
+        let mut min_inner = i64::MAX;
+        for j in 0..i {
+            min_inner = min_inner.min(dp[j] - sum_c[j] * (m + sum_v[i]));
+        }
+        dp[i] = min_inner + sum_v[i] * sum_c[i] + m * total;
+    }
+    dp[n]
+}
+
 #[cfg(test)]
 mod test_module {
     use super::*;
@@ -112,7 +359,159 @@ mod test_module {
     fn test_array_change() {
         let nums: Vec<i32> = vec![1, 2, 4, 6];
         let operations: Vec<Vec<i32>> = vec![vec![1, 3], vec![4, 7], vec![6, 1]];
-        assert_eq!(array_change(nums, operations), vec![3,2,7,1]);
+        assert_eq!(array_change(nums, operations), vec![3, 2, 7, 1]);
+    }
+
+    #[test]
+    fn test_count_pyramids() {
+        let grid: Vec<Vec<i32>> = vec![vec![1, 1, 1, 1], vec![0, 1, 1, 0]];
+        assert_eq!(2, count_pyramids(grid));
+    }
+
+    #[test]
+    fn test_count_pyramids_1() {
+        let grid: Vec<Vec<i32>> = vec![
+            vec![1, 1, 1, 1, 0],
+            vec![1, 1, 1, 1, 1],
+            vec![1, 1, 1, 1, 1],
+            vec![0, 1, 0, 0, 1],
+        ];
+        assert_eq!(13, count_pyramids(grid));
+    }
+
+    #[test]
+    fn test_count_pyramids_2() {
+        let grid: Vec<Vec<i32>> = vec![
+            vec![1, 1, 1, 1, 1],
+            vec![0, 1, 1, 1, 0],
+            vec![0, 0, 1, 0, 0],
+        ];
+        assert_eq!(6, count_pyramids(grid));
+    }
+
+    #[test]
+    fn test_find_farmland() {
+        let land: Vec<Vec<i32>> = vec![vec![1, 0, 0], vec![0, 1, 1], vec![0, 1, 1]];
+        let expected = vec![vec![0, 0, 0, 0], vec![1, 1, 2, 2]];
+        assert_eq!(expected, find_farmland(land));
+    }
+
+    #[test]
+    fn test_find_farmland_2() {
+        let land: Vec<Vec<i32>> = vec![vec![1, 1, 1], vec![1, 1, 1], vec![1, 1, 1]];
+        let expected = vec![vec![0, 0, 2, 2]];
+        assert_eq!(expected, find_farmland(land));
+    }
+
+    #[test]
+    fn test_get_longest_oneside() {
+        let nums = vec![1,2,3,4,1,0,5,8,9,0,1,2,3,4,5,6,7,8,9];
+        println!("{:?}", get_longest_oneside(&nums));
+        println!("{:?}", get_longest_reversed(&nums));
+    }
+
+    #[test]
+    fn test_get_longest_subarray() {
+        let nums = vec![4,-1,0,5];
+        println!("{}", longest_subarray(nums));
+    }
+
+    #[test]
+    fn test_get_longest_subarray_2() {
+        let nums = vec![3,5,1,3,1];
+        println!("{}", longest_subarray(nums));
+    }
+
+    #[test]
+    fn notest() {
+        let nums = [1,2,4,5,6,7,8,9,5];
+        let sums = nums.iter().sum::<i32>();
+        println!("{}", sums);
+        let arr: Vec<i32> = nums.into_iter().scan(0, |acc, val| {
+            let new_val = Some(*acc);
+            *acc = *acc + val;
+            new_val
+        }).collect();
+        println!("{:?}", arr);
+    }
+
+    #[test]
+    fn test_minimum_cost() {
+        let temp = minimum_cost(vec![3,1,4], vec![4,6,6], 1);
+        assert_eq!(temp, 110);
+    }
+}
+
+#[cfg(test)]
+mod test_longest_arithmetic_subsequence_dedicated {
+    use super::longest_arithmetic;
+    //use super::longest_arithmetic_1;
+
+    #[test]
+    fn test_1() {
+        let for_testing = vec![1,3,6,7,9];
+        assert_eq!(longest_arithmetic(for_testing), 5)
+    }
+
+    #[test]
+    fn test_2() {
+        let for_testing = vec![1,2,6,7];
+        assert_eq!(longest_arithmetic(for_testing), 3)
+    }
+
+    #[test]
+    fn test_3() {
+        let for_testing = vec![0,3,5,7,9];
+        assert_eq!(longest_arithmetic(for_testing), 5)
+    }
+
+    #[test]
+    fn test_4() {
+        let for_testing = vec![1,3,5,7,8];
+        assert_eq!(longest_arithmetic(for_testing), 5)
+    }
+
+    #[test]
+    fn test_5() {
+        let for_testing = vec![1,3,9,1,7,8];
+        assert_eq!(longest_arithmetic(for_testing), 3)
+    }
+
+    #[test]
+    fn test_6() {
+        let for_testing = vec![9,7,5,10,1];
+        assert_eq!(longest_arithmetic(for_testing), 5)
+    }
+
+    #[test]
+    fn test_7() {
+        let for_testing = vec![1,3,5,10,9];
+        assert_eq!(longest_arithmetic(for_testing), 5)
+    }
+
+    #[test]
+    fn test_8() {
+        //let for_testing = vec![19334,19334,24488,58213,19334,19334,19334,19334,19334,19334];
+        let for_testing = vec![1,1,6,8,1,1,1,1,1,1];
+        assert_eq!(longest_arithmetic(for_testing), 7)
+    }
+
+    #[test]
+    fn test_9() {
+        let for_testing = vec![72603,62236,51869,41502,3896,20768,10401,34,89667,79300];
+        assert_eq!(longest_arithmetic(for_testing), 8)
+    }
+
+    #[test]
+    fn test_10() {
+        let for_testing = vec![7,6,5,4,0,2,1,0];
+        assert_eq!(longest_arithmetic(for_testing), 8)
+    }
+
+    #[test]
+    fn test_11() {
+        let for_testing = vec![92335,68616,44897,21178,97459,73740,50021,26302,2583,78864];
+        assert_eq!(longest_arithmetic(for_testing), 6)
     }
 }
 
