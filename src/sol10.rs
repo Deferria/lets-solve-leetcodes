@@ -108,6 +108,14 @@ impl Trie {
         }
     }
 
+    fn search_next(&self, curr: usize, ch: char) -> Option<(usize, bool)> {
+        if let Some(&dst) = self.edges.get(&(curr, ch as u8)) {
+            Some((dst, self.ending.contains(&dst)))
+        } else {
+            None
+        }
+    }
+
     fn search(&self, word: String) -> bool {
         let mut word_iter = word.chars();
         let mut pos = 0;
@@ -139,6 +147,89 @@ impl Trie {
             println!("({}, {}) => ({})", src, ch as char, dst);
         }
     }
+}
+
+/// This is the solution to the LeetCode problem 212. Word Search II. Given an m x n board of characters and a list of strings words, return all words on the board. Each word must be constructed from letters of sequentially adjacent cells, where adjacent cells are horizontally or vertically neighboring. The same letter cell may not be used more than once in a word.
+/// 
+/// A Trie data structure is used for O(1) search of the next character. The backtracking algorithm is used to find the words in the board.
+pub fn find_words(mut board: Vec<Vec<char>>, words: Vec<String>) -> Vec<String> {
+    let mut trie = Trie::new();
+    let mut res = HashSet::with_capacity(words.len());
+    let mut path = String::new();
+    for w in words.into_iter() {
+        trie.insert(w);
+    }
+    // backtracking...
+    let (m, n) = (board.len(), board[0].len());
+    let (mut p, mut q) = (0, 0);
+    while p < m {
+        find_word_backtracking(&trie, &mut board, &mut path, &mut res, Some(p), Some(q), 0);
+        (p, q) = if q == n-1 { (p+1, 0) } else { (p, q+1) };
+    }
+    res.into_iter().collect()
+}
+
+fn find_word_backtracking(word_ref: &Trie, board: &mut Vec<Vec<char>>, path: &mut String, res: &mut HashSet<String>, p1: Option<usize>, q1: Option<usize>, key: usize) {
+    let (m, n) = (board.len(), board[0].len());
+    if let Some(p) = p1 && let Some(q) = q1 {
+        if p >= m || q >= n { return; }
+        let temp = board[p][q];
+        if temp == '\t' { return; }
+        path.push(temp);
+        board[p][q] = '\t';
+        let query = word_ref.search_next(key, temp);
+        if let Some((dst, is_ok)) = query {
+            if is_ok {
+                res.insert(path.to_owned()); 
+            }
+            find_word_backtracking(word_ref, board, path, res, Some(p+1), Some(q), dst);
+            find_word_backtracking(word_ref, board, path, res, Some(p), Some(q+1), dst);
+            find_word_backtracking(word_ref, board, path, res, p.checked_sub(1), Some(q), dst);
+            find_word_backtracking(word_ref, board, path, res, Some(p), q.checked_sub(1), dst);
+        }
+        path.pop();
+        board[p][q] = temp;
+    }
+}
+
+/// This is the solution to the LeetCode problem 216. Combination Sum III. 
+pub fn combination_sum3(k: i32, n: i32) -> Vec<Vec<i32>> {
+    let mut path = Vec::new();
+    let mut res = Vec::new();
+    combination_sum_recursive(k, n, &mut path, &mut res, 1);
+    res
+}
+
+fn combination_sum_recursive(k: i32, diff: i32, path: &mut Vec<i32>, res: &mut Vec<Vec<i32>>, curr: i32) {
+    if diff == 0 && k == 0 {
+        res.push(path.to_owned());
+        return;
+    }
+    for i in curr..10 {
+        if k == 0 || i > diff { return; }
+        path.push(i);
+        combination_sum_recursive(k-1, diff - i, path, res, i + 1);
+        path.pop();
+    }
+}
+
+pub fn combination_sum3_2(k: i32, n: i32) -> Vec<Vec<i32>> {
+    let mut init = (0..k).map(|x| 2u32.pow(x as u32)).sum::<u32>();
+    let mut res = Vec::new();
+    let end = init << (9-k);
+    while init <= end {
+        if init.count_ones() == k as u32 {
+            let mut ans = Vec::new();
+            for i in 0..9 {
+                if init & (1 << i) == (1 << i) {
+                    ans.push(i+1);
+                }
+            }
+            if ans.iter().sum::<i32>() == n { res.push(ans); }
+        }
+        init += 1;
+    }
+    res
 }
 
 trait TrieSearch {
@@ -209,6 +300,86 @@ pub fn reverse_list(head: Option<Box<ListNode>>) -> Option<Box<ListNode>> {
     reversed
 }
 
+/// This is the solution to the LeetCode problem 213. House Robber II. 
+pub fn rob(nums: Vec<i32>) -> i32 {
+    let n = nums.len();
+    if n == 1 { return nums[0]; }
+    rob_oneside(&nums[0..n-1]).max(rob_oneside(&nums[1..n]))
+}
+
+fn rob_oneside(nums: &[i32]) -> i32 {
+    let n = nums.len();
+    let mut prev = (nums[0],0);
+    for i in 1..n {
+        prev = (prev.1 + nums[i], prev.0.max(prev.1));
+    }
+    prev.0.max(prev.1)
+}
+
+/// This is the solution to the LeetCode problem 214. Shortest Palindrome. Given a string s, you are allowed to convert it to a palindrome by adding characters in front of it. Find and return the shortest palindrome you can find by performing this transformation.
+/// 
+/// We use explicit hash calculation to realize **O(n) preprocessing in one pass** and **O(1) query** of the longest prefix which is also a palindrome. Rolling update of the hash is used to avoid O(n) space complexity.
+/// 
+/// - Time Complexity: O(n)
+/// - Space Complexity: O(1)
+pub fn shortest_palindrome(s: String) -> String {
+    let s_char = s.as_bytes();
+    let n = s_char.len();
+    let (mut hash1, mut hash2) = (0, 0);
+    const P: i128 = 1000_000_000_000_000_000i128 + 51;
+    let x = 4525344576845;
+    let mut xi = 1;
+    let mut longest = 0;
+    for i in 1..n+1 {
+        hash1 = (hash1 + s_char[i-1] as i128 * xi) % P;
+        hash2 = (hash2 * x + s_char[i-1] as i128) % P;
+        xi *= x;
+        xi %= P;
+        if hash1 == hash2 {
+            longest = longest.max(i);
+        }
+    }
+    if longest == n { return s; }
+    let mut s_prefix = s_char[longest..n].iter().map(|u| *u as char).rev().collect::<String>();
+    s_prefix.extend(s.chars());
+    s_prefix
+}
+
+/// This is the solution to the LeetCode problem 217. Contains Duplicate. Given an integer array nums, return true if any value appears at least twice in the array, and return false if every element is distinct.
+pub fn contains_duplicate(mut nums: Vec<i32>) -> bool {
+    nums.sort_unstable();
+    for i in 0..nums.len()-1 {
+        if nums[i] == nums[i+1] {
+            return true;
+        }
+    }
+    false
+}
+
+/// This is another implementation of the LeetCode problem 217. Contains Duplicate.
+pub fn contains_duplicate_1(nums: Vec<i32>) -> bool {
+    let mut memo = HashSet::new();
+    for int in nums.into_iter() {
+        if memo.contains(&int) { return true; } else { memo.insert(int); }
+    }
+    false
+}
+
+/// This is another implementation of the LeetCode problem 217. Contains Duplicate. It combines the insert and containing check in one pass.
+pub fn contains_duplicate_2(nums: Vec<i32>) -> bool {
+    let mut memo = HashSet::new();
+    for int in nums.into_iter() {
+        if !memo.insert(int) { return true; }
+    }
+    false
+}
+
+/// This is another implementation of the LeetCode problem 217. Contains Duplicate. It's the most concise but the least efficient one for it constructs the deduplicated [HashSet] explicitly.
+pub fn contains_duplicate_3(nums: Vec<i32>) -> bool {
+    let memo: HashSet<&i32> = HashSet::from_iter(nums.iter());
+    memo.len() == nums.len()
+}
+
 #[cfg(test)]
 mod test_module {
     use super::*;
@@ -250,6 +421,44 @@ mod test_module {
         //assert_eq!(true, trie.search("apple".into()), "Test 4 fails");
         //assert_eq!(false, trie.search("appl".into()), "Test 5 fails");
         assert_eq!(trie_search(&trie, "astr"), false);
+    }
+
+    #[test]
+    fn test_word_search() {
+        let board: Vec<Vec<char>> = vec![vec!['o', 'a', 'a', 'n'], vec!['e', 't', 'a', 'e'], vec!['i', 'h', 'k', 'r'], vec!['i', 'f', 'l', 'v']];
+        let words: Vec<String> = vec!["oath".to_string(), "pea".to_string(), "eat".to_string(), "rain".to_string()];
+        let res = find_words(board, words);
+        println!("{:?}", res);
+    }
+
+    #[test]
+    fn test_word_search_1() {
+        let board: Vec<Vec<char>> = vec![vec!['o', 'a', 'a', 'n'], vec!['e', 't', 'a', 'e'], vec!['i', 'h', 'k', 'r'], vec!['i', 'f', 'l', 'v']];
+        let words: Vec<String> = vec!["oa".to_string(), "oaa".to_string(), "eat".to_string(), "rain".to_string()];
+        let res = find_words(board, words);
+        println!("{:?}", res);
+    }
+
+    #[test]
+    fn test_shortest_par() {
+        let testing = shortest_palindrome("abcd".into());
+        println!("{}", testing);
+    }
+
+    #[test]
+    fn test_shortest_par_1() {
+        let testing = shortest_palindrome("cabcdd".into());
+        println!("{}", testing);
+    }
+
+    #[test]
+    fn test_combination_sum_iii() {
+        assert_eq!(vec![vec![1,2,4]], combination_sum3_2(3, 7));
+    }
+
+    #[test]
+    fn test_combination_sum_iii_2() {
+        assert_eq!(vec![vec![1,2,3,4,5,6,7,8,9]], combination_sum3_2(9, 45));
     }
 }
 

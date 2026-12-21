@@ -351,6 +351,138 @@ pub fn minimum_cost(nums: Vec<i32>, cost: Vec<i32>, k: i32) -> i64 {
     dp[n]
 }
 
+/// This is the solution to the leetcode problem 1961. Check If String Is a Prefix of Array (the daily problem of 2026-12-19).
+pub fn is_prefix_string_1(s: String, words: Vec<String>) -> bool {
+    let mut word_iter = words.into_iter();
+    let sc = s.as_bytes();
+    let n = sc.len();
+    let mut i = 0;
+    while let Some(w) = word_iter.next() {
+        for c in w.chars() {
+            if let Some(&u) = sc.get(i) {
+                if c as u8 != u { return false; }
+            } else { return false; }
+            i += 1;
+        }
+        if i == n { return true; }
+    }
+    false
+}
+
+/// This is a more functional-programming styled implementation of the solution to the leetcode problem 1961. Check If String Is a Prefix of Array (the daily problem of 2026-12-19). However, it may not be as efficient as the previous one.
+pub fn is_prefix_string(s: String, words: Vec<String>) -> bool {
+    let temp = words
+        .iter()
+        .map(|x| x.chars().enumerate().map(|(id, c)| { if id == x.len()-1 { (c, Ok(())) } else { (c, Err(())) }}))
+        .flatten()
+        .zip(s.char_indices())
+        //.inspect(|((c1, r), (_id, c2))| { println!("{}, {}, {:?}", c1, c2, r)})
+        .map_while(|((c1, r), (id, c2))| {
+            if c1 != c2 { None } else if c1 == c2 && (id != s.len()-1 || r.is_err()) { Some(false) } else { Some(true) }
+        });
+    if let Some(v) = temp.last() { v } else { false }
+}
+
+/// This is the solution to the LeetCode problem 2104. Sum of Subarray Ranges (the daily problem of 2026-12-20).
+pub fn sub_array_ranges(nums: Vec<i32>) -> i64 {
+    sub_array_maximum(&nums) + sub_array_maximum(&(nums.into_iter().map(|x| -x).collect::<Vec<_>>()))
+}
+
+fn sub_array_maximum(nums: &[i32]) -> i64 {
+    let n = nums.len();
+    let mut acc = 0i64;
+    let mut stack: Vec<isize> = Vec::with_capacity(n);
+    for i in 0..=n {
+        let curr = if i < n { nums[i] as i64 } else { i64::MAX };
+        while let Some(&m) = stack.last() {
+            let pred = nums[m as usize] as i64;
+            if pred <= curr || i == n {
+                stack.pop();
+                let &l = stack.last().unwrap_or(&-1);
+                let r = i as isize;
+                acc += pred * ((m - l) as i64 * (r - m) as i64);
+            } else { break; }
+        }
+        stack.push(i as isize);
+    }
+    acc
+}
+
+/// This is the solution to the LeetCode problem 2060. Check if an Original String Exists Given Two Encoded Strings (the daily problem of 2026-12-21).
+/// 
+/// Note that we used a dynamic programming apporach, with dp[i][j][diff] which means when the first `i` and first `j` chracters of `s1`, `s2` are decoded and `s1` is ahead of `s2` by `diff` characters, whether it is possible to decode them to the same string. Use `Some(true)` to represent that it is possible, `Some(false)` to represent that it is impossible, and `None` to represent that it has not been computed yet.
+/// Since `diff` may not be nonnegative, we use `diff + 1000` to represent the index of the third dimension of the dp array to fit in [usize] to avoid many conversion issues.
+/// 
+/// - Time Complexity: O(m * n * 1000);
+/// - Space Complexity: O(m * n * 1000);
+pub fn possibly_equals(s1: String, s2: String) -> bool {
+    let (c1, c2) = (s1.as_bytes(), s2.as_bytes());
+    let (m, n) = (c1.len(), c2.len());
+    let mut memo = vec![vec![vec![None; 2000]; n]; m];
+    verify_length(0, 0, 1000, c1, c2, &mut memo)
+}
+
+fn c1_next(i: usize, j: usize, d_1000: usize, c1: &[u8], c2: &[u8], memo: &mut Vec<Vec<Vec<Option<bool>>>>) -> bool {
+    //println!("Calling c1next: i={i}, j={j}, diff+1000={d_1000}");
+    let mut acc = 0;
+    for ofst in 0..3 {
+        let temp = if let Some(&v) = c1.get(i+ofst) { v } else { break; };
+        if !temp.is_ascii_digit() { break; }
+        acc = acc * 10 + (temp as usize - b'0' as usize);
+        if verify_length(i+ofst+1, j, d_1000+acc, c1, c2, memo) { return true; }
+    }
+    false
+}
+
+fn c2_next(i: usize, j: usize, d_1000: usize, c1: &[u8], c2: &[u8], memo: &mut Vec<Vec<Vec<Option<bool>>>>) -> bool {
+    //println!("Calling c2next: i={i}, j={j}, diff+1000={d_1000}");
+    let mut acc = 0;
+    for ofst in 0..3 {
+        let temp = if let Some(&v) = c2.get(j+ofst) { v } else { break; };
+        if !temp.is_ascii_digit() { break; }
+        acc = acc * 10 + (temp as usize - b'0' as usize);
+        if verify_length(i, j+ofst+1, d_1000-acc, c1, c2, memo) { return true; }
+    }
+    false
+}
+
+fn verify_length(i: usize, j: usize, d_1000: usize, c1: &[u8], c2: &[u8], memo: &mut Vec<Vec<Vec<Option<bool>>>>) -> bool {
+    //println!("Calling main: i={i}, j={j}, diff+1000={d_1000}");
+    let (m, n) = (c1.len(), c2.len());
+    if i == m && j == n { return d_1000 == 1000; }
+    if i < m && j < n && let Some(b) = memo[i][j][d_1000] { return b; }
+    let res;
+    if d_1000 == 1000 {
+        res = if i < m && c1[i].is_ascii_digit() { 
+            c1_next(i, j, d_1000, c1, c2, memo) 
+        } else if j < n && c2[j].is_ascii_digit() {
+            c2_next(i, j, d_1000, c1, c2, memo)
+        } else if i < m && j < n && c1[i] == c2[j] {
+            verify_length(i+1, j+1, d_1000, c1, c2, memo)
+        } else {
+            return false;
+        }
+    } else if d_1000 > 1000 {
+        res = if j < n && c2[j].is_ascii_digit() {
+            c2_next(i, j, d_1000, c1, c2, memo)
+        } else if j < n {
+            verify_length(i, j+1, d_1000-1, c1, c2, memo)
+        } else {
+            return false;
+        }
+    } else {
+        res = if i < m && c1[i].is_ascii_digit() {
+            c1_next(i, j, d_1000, c1, c2, memo)
+        } else if i < m {
+            verify_length(i+1, j, d_1000+1, c1, c2, memo)
+        } else {
+            return false;
+        }
+    }
+    if i < m && j < n { let _ = memo[i][j][d_1000].insert(res); }
+    res
+}
+
 #[cfg(test)]
 mod test_module {
     use super::*;
@@ -439,6 +571,78 @@ mod test_module {
     fn test_minimum_cost() {
         let temp = minimum_cost(vec![3,1,4], vec![4,6,6], 1);
         assert_eq!(temp, 110);
+    }
+
+    #[test]
+    fn test_prefix_array() {
+        let s: String = "iiloveleetcode".to_string();
+        let words: Vec<String> = vec!["i".to_string(), "love".to_string(), "leetcode".to_string(), "apples".to_string()];
+        assert!(!is_prefix_string(s, words));
+    }
+
+    #[test]
+    fn test_prefix_array_2() {
+        let s: String = "iloveleetcodes".to_string();
+        let words: Vec<String> = vec!["i".to_string(), "love".to_string(), "leetcode".to_string(), "apples".to_string()];
+        assert!(!is_prefix_string(s, words));
+    }
+
+    #[test]
+    fn test_prefix_array_3() {
+        let s: String = "iloveleetcode".to_string();
+        let words: Vec<String> = vec!["i".to_string(), "love".to_string(), "leetcodes".to_string(), "apples".to_string()];
+        assert!(!is_prefix_string(s, words));
+    }
+
+    #[test]
+    fn test_prefix_array_4() {
+        let s: String = "iloveleetcode".to_string();
+        let words: Vec<String> = vec!["i".to_string(), "love".to_string(), "leetcode".to_string()];
+        assert!(is_prefix_string(s, words));
+    }
+
+    #[test]
+    fn test_prefix_array_5() {
+        let s: String = "iloveleetcode".to_string();
+        let words: Vec<String> = vec!["i".to_string(), "love".to_string(), "leetcod".to_string()];
+        assert!(!is_prefix_string(s, words));
+    }
+
+    #[test]
+    fn test_prefix_array_6() {
+        let s: String = "applebananacookie".to_string();
+        let words: Vec<String> = vec!["banana".to_string(),"apple".to_string(),"cookie".to_string()];
+        assert!(!is_prefix_string(s, words));
+    }
+
+    #[test]
+    fn test_prefix_array_7() {
+        let s: String = "bananaapplecookiea".to_string();
+        let words: Vec<String> = vec!["banana".to_string(),"apple".to_string(),"cookies".to_string()];
+        assert!(!is_prefix_string(s, words));
+    }
+
+    #[test]
+    fn test_subarray_range() {
+        assert_eq!(sub_array_ranges(vec![1,2,3]), 4);
+    }
+
+    #[test]
+    fn test_verify_length() {
+        let ans = possibly_equals("i18n".into(), "internationalization".into());
+        assert!(ans);
+    }
+
+    #[test]
+    fn test_verify_length_2() {
+        let ans = possibly_equals("l123e".into(), "lee2ode".into());
+        assert_eq!(ans, true);
+    }
+
+    #[test]
+    fn test_verify_length_3() {
+        let ans = possibly_equals("l123e".into(), "44".into());
+        assert_eq!(ans, true);
     }
 }
 
