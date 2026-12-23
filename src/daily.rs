@@ -483,6 +483,38 @@ fn verify_length(i: usize, j: usize, d_1000: usize, c1: &[u8], c2: &[u8], memo: 
     res
 }
 
+/// This is the solution to LeetCode problem 3545. Minimun deletions for at Most K Distinct Characters (the daily problem of 2026-12-22).
+pub fn min_deletion(s: String, k: i32) -> i32 {
+    let mut cnt: Vec<i32> = vec![0; 26];
+    for i in s.chars() {
+        if let Some(v) = cnt.get_mut(i as usize - 'a' as usize) {
+            *v += 1;
+        }
+    }
+    cnt.sort_unstable();
+    if 26 - k <= 0 { return 0 };
+    let mut ans = 0;
+    for (u, &i,) in cnt.iter().rev().enumerate() {
+        if u >= k as usize {
+            ans += i
+        }
+    }
+    ans
+}
+
+/// This is the solution to LeetCode problem 2262. Total Appeal of A String (the daily problem of 2026-12-23).
+pub fn appeal_sum(s: String) -> i64 {
+    let mut chs = vec![-1i64; 26];
+    let (mut ans, mut curr) = (0, 0);
+    for (id, ch) in s.char_indices() {
+        let i = ch as usize - 'a' as usize;
+        curr += id as i64 - chs[i];
+        ans += curr;
+        chs[i] = id as i64;
+    }
+    ans
+}
+
 #[cfg(test)]
 mod test_module {
     use super::*;

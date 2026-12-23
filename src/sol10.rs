@@ -1,6 +1,6 @@
 #![allow(dead_code, unused_imports)]
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::hash::{Hash, Hasher};
 use std::rc::Rc;
 use std::cell::{RefCell, RefMut};
@@ -346,6 +346,9 @@ pub fn shortest_palindrome(s: String) -> String {
 }
 
 /// This is the solution to the LeetCode problem 217. Contains Duplicate. Given an integer array nums, return true if any value appears at least twice in the array, and return false if every element is distinct.
+/// 
+/// - Time Complexity: O(n log n) due to sorting.
+/// - Space Complexity: O(1) if we ignore the space used by sorting.
 pub fn contains_duplicate(mut nums: Vec<i32>) -> bool {
     nums.sort_unstable();
     for i in 0..nums.len()-1 {
@@ -378,6 +381,90 @@ pub fn contains_duplicate_2(nums: Vec<i32>) -> bool {
 pub fn contains_duplicate_3(nums: Vec<i32>) -> bool {
     let memo: HashSet<&i32> = HashSet::from_iter(nums.iter());
     memo.len() == nums.len()
+}
+
+/// This is the solution to the LeetCode problem 218. The Skyline Problem. 
+pub fn get_skyline(buildings: Vec<Vec<i32>>) -> Vec<Vec<i32>> {
+    let mut action = Vec::with_capacity(buildings.len() * 2);
+    for v in buildings.into_iter() {
+        let (vbegin, vend) = (v[0], v[1]);
+        action.push((vbegin, -v[2]));
+        action.push((vend, v[2]));
+    }
+    action.sort_unstable();
+    let mut heights = BTreeMap::new();
+    let mut ans = Vec::new();
+    let mut prev = 0;
+    heights.insert(0, 1);
+    for (i, h) in action.into_iter() {
+        if h < 0 {
+            *heights.entry(-h).or_insert(0) += 1;
+        } else if let Some(cnt) = heights.get_mut(&h) {
+            *cnt -= 1;
+            if *cnt == 0 {
+                heights.remove(&h);
+            }
+        }
+        let curr = *heights.keys().next_back().unwrap();
+        if curr != prev {
+            prev = curr;
+            ans.push(vec![i, curr]);
+        }
+    }
+    ans
+}
+
+/// This is the solution to the LeetCode problem 219. Contains Duplicate II. Given an integer array nums and an integer k, return true if there are two distinct indices i and j in the array such that nums[i] == nums[j] and abs(i - j) <= k.
+pub fn contains_nearby_duplicate(nums: Vec<i32>, k: i32) -> bool {
+    let mut cnt = HashMap::with_capacity(nums.len());
+    for (id, i) in nums.into_iter().enumerate() {
+        let cnt_ref = cnt.entry(i).or_insert(usize::MAX);
+        if *cnt_ref != usize::MAX && id - *cnt_ref <= k as usize {
+            return true;
+        }
+        *cnt_ref = id;
+    }
+    false
+}
+
+/// This is the solution to the LeetCode problem 220. Contains Duplicate III. Given an integer array nums and two integers indexDiff and valueDiff, return true if there are two distinct indices i and j in the array such that abs(nums[i] - nums[j]) <= valueDiff and abs(i - j) <= indexDiff.
+/// 
+/// In this implementation, we use a [BTreeSet] to maintain a sliding window of size indexDiff because it provides sorted order and the facilities of range queries.
+/// 
+/// - Time Complexity: O(n log k) where n is the length of nums and k is indexDiff.
+/// - Space Complexity: O(k) where k is indexDiff (due to the memory usage of the sliding window).
+pub fn contains_nearby_almost_duplicate(nums: Vec<i32>, index_diff: i32, value_diff: i32) -> bool {
+    let k = index_diff as usize;
+    let mut set = BTreeSet::new();
+    let n = nums.len();
+    for i in 0..n {
+        if i > k { set.remove(&nums[i-k-1]); }
+        if set.range(nums[i]-value_diff..nums[i]+value_diff+1).into_iter().count() > 0 { return true; }
+        set.insert(nums[i]);
+    }
+    false
+}
+
+/// This is another implementation of the LeetCode problem 220. Contains Duplicate III. In this version, we put the numbers into buckets (a [HashMap] indexed by the bucket ID) of size value_diff + 1. If two numbers are in the same bucket, they are guaranteed to be within value_diff of each other. We also check the neighboring buckets for potential candidates.
+/// 
+/// - Time Complexity: O(n) where n is the length of nums.
+/// - Space Complexity: O(k) where k is indexDiff (due to the memory usage of the sliding window).
+pub fn contains_nearby_almost_duplicate_1(nums: Vec<i32>, index_diff: i32, value_diff: i32) -> bool {
+    let k = index_diff as usize;
+    let mut collection: HashMap<i32, i32> = HashMap::with_capacity(k);
+    for (i, &cur) in nums.iter().enumerate() {
+        let key = if cur >= 0 { cur / (value_diff + 1) } else { cur / (value_diff + 1) - 1};
+        if i > k {
+            let key_temp = if nums[i-k-1] >= 0 { nums[i-k-1] / (value_diff + 1) } else { nums[i-k-1] / (value_diff + 1) - 1 };
+            collection.remove(&key_temp);
+        }
+        if collection.contains_key(&key) { return true; }
+        if let Some(&v) = collection.get(&(key-1)) && cur-v <= value_diff { return true; }
+        if let Some(&v) = collection.get(&(key+1)) && v-cur <= value_diff { return true; }
+        collection.insert(key, cur);
+        //println!("Map: {:?}", collection);
+    }
+    false
 }
 
 #[cfg(test)]
@@ -459,6 +546,26 @@ mod test_module {
     #[test]
     fn test_combination_sum_iii_2() {
         assert_eq!(vec![vec![1,2,3,4,5,6,7,8,9]], combination_sum3_2(9, 45));
+    }
+
+    #[test]
+    fn test_contains_nearby_duplicate() {
+        assert_eq!(false, contains_nearby_duplicate(vec![4,5,8,4,5,8], 2))
+    }
+
+    #[test]
+    fn test_contains_nearby_duplicate_2() {
+        assert_eq!(true, contains_nearby_duplicate(vec![1,1,0,1], 3))
+    }
+
+    #[test]
+    fn test_contains_nearby_duplicate_almost() {
+        assert_eq!(false, contains_nearby_almost_duplicate_1(vec![1,5,9,1,5,9], 2, 3))
+    }
+
+    #[test]
+    fn test_contains_nearby_duplicate_almost_2() {
+        assert_eq!(true, contains_nearby_almost_duplicate_1(vec![1,5,9,1,5,9], 3, 0))
     }
 }
 
