@@ -467,6 +467,32 @@ pub fn contains_nearby_almost_duplicate_1(nums: Vec<i32>, index_diff: i32, value
     false
 }
 
+/// This is the solution to the LeetCode problem 215. Kth Largest Element in an Array. Given an integer array nums and an integer k, return the kth largest element in the array.
+pub fn find_kth_largest(nums: Vec<i32>, k: i32) -> i32 {
+    find_kth_largest_inner(&nums, k)
+}
+
+fn find_kth_largest_inner(nums: &[i32], k: i32) -> i32 {
+    //println!("This is to find {}-th in {:?}", k, nums);
+    let cur = nums[0];
+    let less_than = nums.iter().filter(|&&x| x < cur).copied().collect::<Vec<_>>();
+    let more_than = nums.iter().filter(|&&x| x > cur).copied().collect::<Vec<_>>();
+    let mids = nums.iter().filter(|&&x| x == cur).count() as i32;
+    if k as usize <= more_than.len() {
+        find_kth_largest_inner(more_than.as_slice(), k)
+    } else if let x = k - more_than.len() as i32 - mids && x > 0 {
+        find_kth_largest_inner(less_than.as_slice(), x)
+    } else {
+        cur
+    }
+}
+
+/// This is another implementation of the LeetCode problem 215. Kth Largest Element in an Array. It uses the built-in [select_nth_unstable] method to find the k-th largest element in O(n) time on average, thus very efficient and simple.
+pub fn find_kth_largest_1(mut nums: Vec<i32>, k: i32) -> i32 {
+    let n = nums.len();
+    *nums.select_nth_unstable(n - k as usize).1
+}
+
 #[cfg(test)]
 mod test_module {
     use super::*;
@@ -566,6 +592,11 @@ mod test_module {
     #[test]
     fn test_contains_nearby_duplicate_almost_2() {
         assert_eq!(true, contains_nearby_almost_duplicate_1(vec![1,5,9,1,5,9], 3, 0))
+    }
+
+    #[test]
+    fn test_quick_select() {
+        assert_eq!(find_kth_largest([3,2,3,1,2,4,5,5,6].into(), 4), 4);
     }
 }
 

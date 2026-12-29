@@ -515,6 +515,90 @@ pub fn appeal_sum(s: String) -> i64 {
     ans
 }
 
+pub fn bulb_switch_1(n: i32) -> i32 {
+    (n as f64).sqrt().floor() as i32
+}
+
+pub fn bulb_switch_with_sqrt(n: i32) -> i32 {
+    if n == 0 || n == 1 { return n; }
+    let x = n as u64;
+    let (mut l, mut r) = (1, x);
+    while l < r - 1 {
+        let mid = (l + r) / 2;
+        if mid * mid > x {
+            r = mid
+        } else if mid * mid < x {
+            l = mid
+        } else {
+            return mid as i32;
+        }
+    }
+    l as i32
+}
+
+/// This is the solution to LeetCode problem 319. Bulb Switcher (the daily problem of 2026-12-24).
+pub fn bulb_switch(n: i32) -> i32 {
+    (n as u32).isqrt() as i32
+}
+
+/// This is the solution to LeetCode problem 672. Bulb Switcher II (the daily problem of 2026-12-25).
+pub fn flip_lights(n: i32, presses: i32) -> i32 {
+    if presses == 0 { return 1; }
+    if n == 1 { return 2; }
+    if n == 2 { return if presses == 1 { 3 } else { 4 }; }
+    if presses == 1 { return 4; }
+    if presses == 2 { return 7; }
+    8
+}
+
+/// This is the solution to the LeetCode Problem 3842. Toggle Light Bulbs (the daily problem of 2026-12-26).
+pub fn toggle_light_bulbs(bulbs: Vec<i32>) -> Vec<i32> {
+    let mut states = vec![false; 100];
+    for i in bulbs.into_iter() {
+        let id = i as usize - 1;
+        states[id] = !states[id]
+    }
+    states.into_iter().enumerate().filter(|&(_id, s)| s).map(|(id, _s)| id as i32 + 1).collect()
+}
+
+/// This is the solution to the LeetCode Problem 3894. Traffic signal color based on timer (the daily problem of 2026-12-27).
+pub fn traffic_signal(timer: i32) -> String {
+    match timer {
+        0 => "Green",
+        30 => "Orange",
+        31..=90 => "Red",
+        _ => "Invalid"
+    }.into()
+}
+
+/// This is the solution to the LeetCode Problem 3964. Minimum lights to illuminate a street (the daily problem of 2026-12-28).
+pub fn min_lights(lights: Vec<i32>) -> i32 {
+    let n = lights.len();
+    let mut diff = vec![0; n+1];
+    for (id, i) in lights.into_iter().enumerate() {
+        if i > 0 {
+            let (l, r) = (0.max(id.saturating_sub(i as usize)), n.min(id + i as usize + 1));
+            diff[l] += 1;
+            diff[r] -= 1;
+        }
+    }
+    let illuminated = diff.into_iter().scan(0, |acc, val| {
+        *acc += val;
+        Some(*acc)
+    }).map(|x| x > 0).collect::<Vec<_>>();
+    let mut i = 0;
+    let mut cnt = 0;
+    while i < n {
+        if illuminated[i] {
+            i += 1;
+        } else {
+            cnt += 1;
+            i += 3;
+        }
+    }
+    cnt
+}
+
 #[cfg(test)]
 mod test_module {
     use super::*;
@@ -675,6 +759,16 @@ mod test_module {
     fn test_verify_length_3() {
         let ans = possibly_equals("l123e".into(), "44".into());
         assert_eq!(ans, true);
+    }
+
+    #[test]
+    fn test_toggle_bulbs() {
+        assert_eq!(toggle_light_bulbs(vec![10,20,30,40,10,40]), vec![20,30])
+    }
+
+    #[test]
+    fn test_min_lights() {
+        min_lights(vec![2,1,0]);
     }
 }
 
